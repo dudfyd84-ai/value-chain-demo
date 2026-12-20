@@ -246,6 +246,7 @@ details table { margin-top: 8px; }
 td.nw { white-space: nowrap; }
 .vbar { display: inline-block; vertical-align: middle; width: 80px; height: 6px; border-radius: 3px; background: var(--card-high); margin-right: 8px; overflow: hidden; }
 .vbar i { display: block; height: 100%; }
+.cols.otd-cols { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } /* 외주처 표(약 470px)가 데스크톱에서 잘리지 않게 */
 
 .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--sub); font-size: 12px; }
 @media (max-width: 900px) {
@@ -253,7 +254,7 @@ td.nw { white-space: nowrap; }
   .sources { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .today { grid-template-columns: minmax(0, 1fr); }
-  .cols { grid-template-columns: minmax(0, 1fr); }
+  .cols, .cols.otd-cols { grid-template-columns: minmax(0, 1fr); }
   .split { grid-template-columns: minmax(0, 1fr); }
   .hero h1 { font-size: 22px; line-height: 28px; }
 }
@@ -747,7 +748,7 @@ function renderQuality(sources) {
       .concat((s.notes || []).map((n) => `<li><b>${SOURCE_LABELS[k]}</b> · ${esc(n)}</li>`));
   });
   $('quality-body').innerHTML = `
-    <table><thead><tr><th>원천</th><th>상태</th><th class="num">읽은 행</th><th class="num">제외 행</th><th>제외 사유</th></tr></thead>
+    <div style="overflow-x:auto"><table><thead><tr><th>원천</th><th>상태</th><th class="num">읽은 행</th><th class="num">제외 행</th><th>제외 사유</th></tr></thead>
     <tbody>${keys.map((k) => {
       const s = sources[k] || { status: 'pending' };
       const connected = s.status !== 'pending';
@@ -755,7 +756,7 @@ function renderQuality(sources) {
         <td class="num">${connected ? (s.rows_read || 0).toLocaleString('ko-KR') : '—'}</td>
         <td class="num">${connected ? (s.rows_excluded || 0).toLocaleString('ko-KR') : '—'}</td>
         <td>${connected ? reasons(s) : '—'}</td></tr>`;
-    }).join('')}</tbody></table>
+    }).join('')}</tbody></table></div>
     ${notes.length ? `<h3 style="margin-top:14px">확인할 내용</h3><ul class="notes">${notes.join('')}</ul>` : '<p class="note">확인할 내용이 없습니다.</p>'}`;
 }
 
@@ -810,18 +811,18 @@ function renderSales(snapshot) {
         <div class="chart" id="sales-chart"></div>
         <p class="note">${weeks[weeks.length - 1].partial ? `마지막 주(${md(weeks[weeks.length - 1].week_start)}~)는 ${mdLong(k.data_date)}까지만 집계돼 속이 빈 점으로 표시합니다.` : ''}</p>
         <details><summary>주간 값 표로 보기</summary>
-          <table><thead><tr><th>주 시작</th>${groups.map((g) => `<th class="num">${GROUP_LABELS[g]}</th>`).join('')}</tr></thead>
-          <tbody>${weeks.slice().reverse().map((w) => `<tr><td>${esc(w.week_start)}${w.partial ? ' (진행 중)' : ''}</td>${groups.map((g) => `<td class="num">${w[g] === null ? '—' : w[g].toLocaleString('ko-KR')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+          <div style="overflow-x:auto"><table><thead><tr><th>주 시작</th>${groups.map((g) => `<th class="num">${GROUP_LABELS[g]}</th>`).join('')}</tr></thead>
+          <tbody>${weeks.slice().reverse().map((w) => `<tr><td>${esc(w.week_start)}${w.partial ? ' (진행 중)' : ''}</td>${groups.map((g) => `<td class="num">${w[g] === null ? '—' : w[g].toLocaleString('ko-KR')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
         </details>
       </div>
       <div>
         <h3>이번 달 채널별 매출</h3>
-        <table><thead><tr><th>채널</th><th class="num">매출</th><th class="num">비중</th><th class="num">전월 동기 대비</th></tr></thead>
+        <div style="overflow-x:auto"><table><thead><tr><th>채널</th><th class="num">매출</th><th class="num">비중</th><th class="num">전월 동기 대비</th></tr></thead>
         <tbody>${channels.map((c) => `<tr>
           <td><span class="dot" style="background:var(--s-${c.group})"></span>${esc(c.channel)} <span class="detail">${GROUP_LABELS[c.group]}</span></td>
           <td class="num" title="${c.revenue.toLocaleString('ko-KR')}원">${VM.formatWon(c.revenue)}</td>
           <td class="num">${VM.formatPct(c.share)}</td>
-          <td class="num">${c.change === null ? '—' : deltaHtml(c.change)}</td></tr>`).join('')}</tbody></table>
+          <td class="num">${c.change === null ? '—' : deltaHtml(c.change)}</td></tr>`).join('')}</tbody></table></div>
       </div>
     </div>`;
   salesState = { weeks, groups };
@@ -1306,18 +1307,18 @@ function renderOtd(snapshot) {
       <div class="kpi"><div class="label">진행 중 납기 변경</div><div class="value ${changed.length ? 'delta down' : ''}">${changed.length}건</div>
         <div class="detail">${changed.map((s) => `${esc(shortName(s.product_name))} 납기 ${md(s.end_date)}`).join(' · ') || '없음'}</div></div>
     </div>
-    <div class="cols">
+    <div class="cols otd-cols">
       <div><h3>월별 계획 대비 입고 수량</h3>
         <div class="legend"><span class="key bar-key"><i style="background:var(--t-prod);opacity:.32"></i>계획 (그 달 납기 발주 수량)</span>
           <span class="key bar-key"><i style="background:var(--t-prod)"></i>실적 (그 달 실제 입고 수량)</span></div>
         <div class="chart" id="otd-chart"></div>
         <p class="note">막대 아래 숫자는 그 달 납기 건의 납기 준수율입니다. 늦게 들어온 물량은 다음 달 실적으로 넘어가서 계획과 실적이 엇갈립니다.</p></div>
       <div><h3>외주처별 납기 실적 (낮은 순)</h3>
-        <table><thead><tr><th>외주처</th><th class="num">입고 건</th><th>납기 준수율</th><th class="num">평균 지연</th><th class="num">수량 충족</th></tr></thead>
+        <div style="overflow-x:auto"><table><thead><tr><th>외주처</th><th class="num">입고 건</th><th>납기 준수율</th><th class="num">평균 지연</th><th class="num">수량 충족</th></tr></thead>
         <tbody>${d.vendors.map((v) => `<tr><td class="nw">${esc(v.vendor)}</td><td class="num">${v.orders}</td>
           <td class="nw"><span class="vbar"><i style="width:${v.rate * 100}%;background:var(--${rateCls(v.rate)})"></i></span><span class="mono">${VM.formatPct(v.rate)}</span></td>
           <td class="num">${v.avg_late === null ? '—' : v.avg_late.toFixed(1) + '일'}${v.late ? `<span class="code">${v.late}건</span>` : ''}</td>
-          <td class="num">${VM.formatPct(v.fill)}</td></tr>`).join('')}</tbody></table>
+          <td class="num">${VM.formatPct(v.fill)}</td></tr>`).join('')}</tbody></table></div>
         <p class="note">준수 = 실제 입고일이 약속 납기와 같거나 빠름. 준수율 85% 미만 외주처는 안전재고 일수를 늘리거나 발주를 앞당겨 잡는 것을 검토합니다.</p></div>
     </div>`;
   otdView.stats = d;
